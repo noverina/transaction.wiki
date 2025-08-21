@@ -1,19 +1,19 @@
-<img width="579" height="511" alt="ERD Banking Transaction" src="https://github.com/user-attachments/assets/934b511a-d580-4f91-80cb-badb3b385e19" />
+<img width="579" height="581" alt="ERD Banking Transaction" src="https://github.com/user-attachments/assets/4a2fdd36-6aae-4b90-ac7e-5d932c676914" />
 
-# Thought process
-* I assume that each user can only have one account in a given currency (i.e user John Doe can only have **exactly** one account in USD currency, but might have another account in JPY currency).
-* Each table has its own `created_at, created_by, updated_at`, and `updated_by` for audit trail/traceability.
-* Currency is its own table for scalability. It'll be easier to work with if in the future a new currency get added (or deleted!). 
-* Conversely, `account` `status` and `transaction` `type, status` are enums because I think it'll be very unlikely for a new one to get added.
-* `account` `opened_at_branch` should be a Foreign Key pointing to the bank master branch table, _but_ it's a plain string for simplicity sake and because branch is outside the scope. Same thing for `closed_at_branch`.
-* I choose SQLite because it's simple, lightweight, and can be embedded. In real production environment, I'd use more 'advanced' DB.
-* SQLite decimal 
+# Design thought process
+* Each table has its own `created_at, created_by, updated_at`, and `updated_by` for audit trail/traceability
+* Currency is its own table for scalability. It'll be easier to work with if in the future a new currency get added (or deleted!)
+* Conversely, `account` `status` and `transaction` `status` are enums because I think it'll be very unlikely for a new one to get added
+* I choose SQLite because it's simple, lightweight, and can be embedded. In real production environment, I'd use more 'advanced' DB
+* Amount is stored as string for accuracy because SQLite `REAL` data type has rounding error issue
 
 # DDL
 CREATE TABLE user (
     user_id TEXT PRIMARY KEY,
+    username TEXT UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('ADMIN', 'USER')),
     full_name TEXT NOT NULL,
-    email TEXT UNIQUE NOT NULL,
     phone_number TEXT,
     created_at TEXT NOT NULL,
     created_by TEXT NOT NULL,
@@ -59,11 +59,12 @@ CREATE TABLE txn (
 
 # DML for dummy data
 INSERT INTO user (
-  user_id, full_name, email, phone_number, created_at, created_by, updated_at, updated_by
+  user_id, username, role, password, full_name, phone_number, created_at, created_by, updated_at, updated_by
 ) VALUES
-  ('1f07d7c3-7a54-64c0-abf0-649f93e28d3d', 'Adi Gunawan', 'adi.gunawan@example.co.id', '6281398765432', '2025-08-05T14:30:00Z', 'SYSTEM', NULL, NULL),
-  ('1f07d7c3-b795-6730-9d93-76a116fab594', 'Bob Wijaya', 'bob.wijaya@example.co.id', '6281398765432', '2025-08-05T14:30:00Z', 'SYSTEM', NULL, NULL),
-  ('1f07d7c3-f673-6330-a87c-42647979fd12', 'Citra Dewi', 'citra.dewi@example.id', NULL, '2025-07-25T08:00:00Z', 'SYSTEM', NULL, NULL);
+  ('1f07d7c3-7a54-64c0-abf0-649f93e28d3d', 'adi.gun', 'USER', '$2a$12$O0JJY7TLl.7hEd8P5GnT8OZm1OIMeMsC2YgaaWem5E361751kzvQC', 'Adi Gunawan', '6281398765432', '2025-08-05T14:30:00Z', 'SYSTEM', NULL, NULL),
+  ('1f07d7c3-b795-6730-9d93-76a116fab594', 'bobwj', 'USER', '$2a$12$PY7yw5ymwVRH0dQ8vy5zNOVDkh4gfEor1F6..6mVgm7XESjOJgX5W', 'Bob Wijaya', '6281398765432', '2025-08-05T14:30:00Z', 'SYSTEM', NULL, NULL),
+  ('1f07d7c3-f673-6330-a87c-42647979fd12', 'citradewi', 'USER', '$2a$12$EPEKbfvZf.SI.fwEgIHhn.lq6YZ66qKJ0d1rRpQeJsRHp7LsfujZi', 'Citra Dewi', NULL, '2025-07-25T08:00:00Z', 'SYSTEM', NULL, NULL),
+('1f07e398-46d5-6a00-ab25-9e017e394672', 'admin', 'ADMIN', '$2a$12$Ux96iDQLKoXZn2gN2Heh.uP6fIv5PpPXgLPvEh1aMhh7lKhg0/sjm', 'SYSTEM ADMIN', NULL, '2025-07-25T08:00:00Z', 'SYSTEM', NULL, NULL);
 
 INSERT INTO currency (
   currency_id,
